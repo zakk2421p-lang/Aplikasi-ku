@@ -1,0 +1,73 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aplikasiku</title>
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:#f4f4fb;color:#14121f}
+main{max-width:480px;margin:auto;padding:16px;display:grid;gap:12px}
+input,textarea,button{font:inherit;padding:14px;border-radius:14px;border:1px solid #999;min-width:0}
+button{background:#3d4bff;color:#fff;border:0;font-weight:700;transition:transform .15s,opacity .3s}
+button:active{transform:scale(.96)} button:disabled{opacity:.4}
+article,.card{background:#fff;border-radius:20px;padding:14px;display:grid;gap:8px;animation:up .4s ease}
+img,video{width:100%;border-radius:14px}
+#rules{position:fixed;inset:0;background:#14121fcc;display:grid;place-items:center;padding:16px}
+#rules .card{max-height:80vh;width:100%;max-width:400px;box-sizing:border-box}
+#text{overflow:auto;max-height:40vh;line-height:1.6}
+[hidden]{display:none!important}
+@keyframes up{from{opacity:0;transform:translateY(24px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<main id="auth" class="card"><h1>Masuk</h1><input id="email" type="email" placeholder="Email"><input id="pass" type="password" placeholder="Kata sandi (min. 6)"><button id="login">Masuk</button><button id="signup">Daftar</button></main>
+<main id="app" hidden><div class="card"><input id="file" type="file" accept="image/jpeg,image/png,image/webp,video/mp4"><textarea id="cap" placeholder="Keterangan"></textarea><label><input id="adult" type="checkbox"> Mengandung unsur 18+?</label><button id="send">Posting</button></div><div id="feed" style="display:grid;gap:12px"></div><button id="out">Keluar</button></main>
+<div id="rules" hidden><div class="card"><h2>Peraturan</h2><div id="text" tabindex="0"></div><button id="ok" disabled></button></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const URL_PROYEK='https://itsrfrwgahcfvvvcnfqa.supabase.co', KUNCI='sb_publishable_DNXPVnnBOzxjHEKhPlW4dA_1SUt0i0A';
+const db=supabase.createClient(URL_PROYEK,KUNCI), $=id=>document.getElementById(id);
+const RULES=['Hormati pengguna lain. Dilarang menghina atau mengancam.','Pornografi dilarang total.','Konten apa pun yang melibatkan anak secara seksual dilarang.','Konten berdarah atau bahasa kasar wajib ditandai 18+.','Jangan unggah foto atau video orang lain tanpa izin.','Dilarang spam dan penipuan.','Jangan bagikan kata sandi atau data pribadi.','Admin boleh menghapus konten dan memblokir akun yang melanggar.'];
+RULES.forEach((t,i)=>{const p=document.createElement('p');p.textContent=(i+1)+'. '+t;$('text').append(p)});
+let me,timer;
+const check=r=>{if(r.error)alert(r.error.message);return r};
+const cred=()=>({email:$('email').value,password:$('pass').value});
+$('login').onclick=async()=>{if(!check(await db.auth.signInWithPassword(cred())).error)start()};
+$('signup').onclick=async()=>{if(!check(await db.auth.signUp(cred())).error)start()};
+$('out').onclick=async()=>{await db.auth.signOut();location.reload()};
+async function start(){
+ const {data:{user}}=await db.auth.getUser(); if(!user)return;
+ me=check(await db.from('profiles').select().eq('id',user.id).single()).data; if(!me)return;
+ $('auth').hidden=true;
+ if(me.rules_ok){$('app').hidden=false;load()}else showRules();
+}
+function showRules(){
+ $('rules').hidden=false; let s=10,read=false; const t=$('text');
+ const draw=()=>{$('ok').disabled=s>0||!read;$('ok').textContent=s>0?'Baca dulu… '+s:read?'Saya setuju':'Geser sampai bawah'};
+ const scroll=()=>{if(s<=0&&t.scrollHeight-t.scrollTop-t.clientHeight<8)read=true;draw()};
+ t.onscroll=scroll; draw();
+ timer=setInterval(()=>{if(--s<=0){clearInterval(timer);scroll()}else draw()},1000);
+}
+$('ok').onclick=async()=>{if(check(await db.from('profiles').update({rules_ok:true}).eq('id',me.id)).error)return;$('rules').hidden=true;$('app').hidden=false;load()};
+$('send').onclick=async()=>{
+ const f=$('file').files[0]; if(!f)return alert('Pilih foto atau video');
+ $('send').disabled=true;
+ const path=me.id+'/'+crypto.randomUUID()+'.'+f.type.split('/')[1], adult=$('adult').checked;
+ if(!check(await db.storage.from('media').upload(path,f)).error){
+  const r=check(await db.from('posts').insert({path,caption:$('cap').value,is_18:adult,status:adult?'tinjau':'tayang'}));
+  if(!r.error){if(adult)alert('Menunggu tinjauan admin');$('file').value=$('cap').value='';$('adult').checked=false;load()}
+ }
+ $('send').disabled=false;
+};
+function el(tag,text){const e=document.createElement(tag);if(text)e.textContent=text;return e}
+async function load(){
+ const {data}=check(await db.from('posts').select('*,profiles(username)').order('created_at',{ascending:false}).limit(20));
+ $('feed').replaceChildren();
+ for(const p of data||[]){
+  const a=el('article'), s=await db.storage.from('media').createSignedUrl(p.path,3600);
+  const m=el(p.path.endsWith('mp4')?'video':'img'); m.src=s.data?.signedUrl||''; m.controls=true; m.alt=p.caption||'';
+  a.append(el('b','@'+p.profiles.username),m,el('div',p.caption));
+  if(p.status==='tinjau')a.append(el('i','Menunggu tinjauan 18+'));
+  if(me.role==='admin'){
+   if(p.status==='tinjau'){const b=el('button','Setujui');b.onclick=async()=>{check(await db.from('posts').update({status:'tayang'}).eq('id',p.id));load()};a.append(b)}
+   const d=el('button','Hapus');d.onclick=async()=>{check(await db.from('posts').delete().eq('id',p.id));load()};a.append(d)
+  }
+  $('feed').append(a);
+ }
+}
+start();
+</script></body></html>
