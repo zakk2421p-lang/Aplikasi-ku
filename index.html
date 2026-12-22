@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aplikasiku</title>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aplikasiku</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#3d4bff"><link rel="icon" href="icon-192.png">
 <style>
 body{margin:0;font-family:system-ui,sans-serif;background:#f4f4fb;color:#14121f}
 main{max-width:480px;margin:auto;padding:16px;display:grid;gap:12px}
@@ -70,4 +70,5 @@ async function load(){
  }
 }
 start();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
