@@ -1,0 +1,185 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aplikasiku</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#3d4bff"><link rel="icon" href="icon-192.png">
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:#f4f4fb;color:#14121f}
+main{max-width:480px;margin:auto;padding:16px;display:grid;gap:12px}
+input,textarea,button{font:inherit;padding:14px;border-radius:14px;border:1px solid #999;min-width:0}
+button{background:#3d4bff;color:#fff;border:0;font-weight:700;transition:transform .15s,opacity .3s}
+button:active{transform:scale(.96)} button:disabled{opacity:.4}
+article,.card{background:#fff;border-radius:20px;padding:14px;display:grid;gap:8px;animation:up .4s ease}
+img,video{width:100%;border-radius:14px}
+#rules{position:fixed;inset:0;background:#14121fcc;display:grid;place-items:center;padding:16px}
+#rules .card{max-height:80vh;width:100%;max-width:400px;box-sizing:border-box}
+#text{overflow:auto;max-height:40vh;line-height:1.6}
+[hidden]{display:none!important}
+@keyframes up{from{opacity:0;transform:translateY(24px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.top{padding:14px 16px;font-size:20px;position:sticky;top:0;background:#fff;border-bottom:1px solid #ddd;z-index:2}
+.view{max-width:480px;margin:auto;padding:12px 16px 96px;display:grid;gap:12px}
+#nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:4px;background:#fff;border-top:1px solid #ddd;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+#nav button{flex:1;background:transparent;color:#14121f;padding:10px 0;font-size:12px}
+#nav button.on{background:#14121f;color:#fff}
+.full video,.full img{max-height:70vh;object-fit:contain;background:#000}
+i{color:#b4232f;font-style:normal;font-weight:700}
+body.dark{background:#14121f;color:#fff}
+body.dark article,body.dark .card,body.dark .top,body.dark #nav{background:#2b2750;color:#fff}
+body.dark #nav button{color:#fff}body.dark #nav button.on{background:#ffc83d;color:#14121f}
+
+.pop{position:fixed;inset:0;background:#14121fcc;display:grid;place-items:center;padding:16px;z-index:9}
+.msg{max-width:80%;padding:8px 12px;border-radius:14px;background:#e9e8f5;color:#14121f;word-break:break-word}
+.msg.me{margin-left:auto;background:#3d4bff;color:#fff}
+.row{display:grid;gap:2px;text-align:left;background:#fff;color:#14121f;border:1px solid #ddd}
+.flame{color:#00707a;font-weight:700;display:flex;align-items:center;gap:4px}
+select{font:inherit;padding:14px;border-radius:14px}
+body.dark .row{background:#2b2750;color:#fff}body.dark .msg:not(.me){background:#3a3566;color:#fff}
+body.dark select{background:#2b2750;color:#fff}body.dark .flame{color:#4fd1dd}
+</style></head><body>
+<main id="auth" class="card"><h1>Masuk</h1><input id="email" type="email" placeholder="Email"><input id="pass" type="password" placeholder="Kata sandi (min. 6)"><button id="login">Masuk</button><button id="signup">Daftar</button></main>
+<div id="app" hidden>
+<header class="top"><b id="title">Beranda</b></header>
+<section id="v-home" class="view"><div id="feed" style="display:grid;gap:12px"></div></section>
+<section id="v-video" class="view" hidden><div id="vids" style="display:grid;gap:12px"></div></section>
+<section id="v-up" class="view" hidden><div class="card"><input id="file" type="file" accept="image/jpeg,image/png,image/webp,video/mp4"><textarea id="cap" placeholder="Keterangan"></textarea><label><input id="adult" type="checkbox"> Mengandung unsur 18+?</label><div>Pornografi dilarang. Unggahan 18+ ditinjau admin dulu.</div><button id="send">Posting</button></div></section>
+<section id="v-me" class="view" hidden><div class="card"><b id="uname"></b><button id="dark">Mode gelap / terang</button><button id="s18"></button><button id="out">Keluar</button></div><div id="mine" style="display:grid;gap:12px"></div></section>
+<section id="v-adm" class="view" hidden>
+<div class="card"><b>Pesan Sistem</b><input id="sj" placeholder="Judul"><textarea id="sb" placeholder="Isi pesan"></textarea><label><input id="spop" type="checkbox" checked> Tampilkan sebagai pop-up</label><button id="ssend">Kirim sebagai Sistem</button></div>
+<div class="card"><b>Peringatan ke pengguna</b><select id="wuser"></select><textarea id="wb" placeholder="Isi peringatan"></textarea><button id="wsend">Kirim pop-up peringatan</button></div>
+<div class="card"><b>Laporan</b></div><div id="reps" style="display:grid;gap:12px"></div>
+<div class="card"><b>Tinjauan 18+</b></div><div id="queue" style="display:grid;gap:12px"></div></section>
+<section id="v-chat" class="view" hidden><div class="card"><b>Sistem (Resmi)</b><div id="sys"></div></div><div id="users" style="display:grid;gap:8px"></div></section>
+<section id="v-conv" class="view" hidden><div class="card"><button id="cback">Kembali</button><b id="cname"></b></div><div id="msgs" style="display:grid;gap:6px"></div><div class="card" style="display:flex;flex-direction:row"><input id="ctext" style="flex:1" placeholder="Tulis pesan" maxlength="1000"><button id="csend">Kirim</button></div></section>
+<div id="pop" class="pop" hidden><div class="card"><b id="pt"></b><div id="pb"></div><button id="pok">Saya mengerti</button></div></div>
+<nav id="nav"><button data-v="home" class="on">Beranda</button><button data-v="video">Video</button><button data-v="up">Unggah</button><button data-v="chat">Chat</button><button data-v="me">Profil</button><button data-v="adm" id="admbtn" hidden>Admin</button></nav>
+</div>
+<div id="rules" hidden><div class="card"><h2>Peraturan</h2><div id="text" tabindex="0"></div><button id="ok" disabled></button></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const URL_PROYEK='https://itsrfrwgahcfvvvcnfqa.supabase.co', KUNCI='sb_publishable_DNXPVnnBOzxjHEKhPlW4dA_1SUt0i0A';
+const db=supabase.createClient(URL_PROYEK,KUNCI), $=id=>document.getElementById(id);
+const RULES=['Hormati pengguna lain. Dilarang menghina atau mengancam.','Pornografi dilarang total.','Konten apa pun yang melibatkan anak secara seksual dilarang.','Konten berdarah atau bahasa kasar wajib ditandai 18+.','Jangan unggah foto atau video orang lain tanpa izin.','Dilarang spam dan penipuan.','Jangan bagikan kata sandi atau data pribadi.','Admin boleh menghapus konten dan memblokir akun yang melanggar.'];
+RULES.forEach((t,i)=>{const p=document.createElement('p');p.textContent=(i+1)+'. '+t;$('text').append(p)});
+let me,timer;
+const check=r=>{if(r.error)alert(r.error.message);return r};
+const cred=()=>({email:$('email').value,password:$('pass').value});
+$('login').onclick=async()=>{if(!check(await db.auth.signInWithPassword(cred())).error)start()};
+$('signup').onclick=async()=>{if(!check(await db.auth.signUp(cred())).error)start()};
+$('out').onclick=async()=>{await db.auth.signOut();location.reload()};
+async function start(){
+ const {data:{user}}=await db.auth.getUser(); if(!user)return;
+ me=check(await db.from('profiles').select().eq('id',user.id).single()).data; if(!me)return;
+ $('auth').hidden=true;
+ if(me.rules_ok){$('app').hidden=false;load()}else showRules();
+}
+function showRules(){
+ $('rules').hidden=false; let s=10,read=false; const t=$('text');
+ const draw=()=>{$('ok').disabled=s>0||!read;$('ok').textContent=s>0?'Baca dulu… '+s:read?'Saya setuju':'Geser sampai bawah'};
+ const scroll=()=>{if(s<=0&&t.scrollHeight-t.scrollTop-t.clientHeight<8)read=true;draw()};
+ t.onscroll=scroll; draw();
+ timer=setInterval(()=>{if(--s<=0){clearInterval(timer);scroll()}else draw()},1000);
+}
+$('ok').onclick=async()=>{if(check(await db.from('profiles').update({rules_ok:true}).eq('id',me.id)).error)return;$('rules').hidden=true;$('app').hidden=false;load()};
+$('send').onclick=async()=>{
+ const f=$('file').files[0]; if(!f)return alert('Pilih foto atau video');
+ $('send').disabled=true;
+ const path=me.id+'/'+crypto.randomUUID()+'.'+f.type.split('/')[1], adult=$('adult').checked;
+ if(!check(await db.storage.from('media').upload(path,f)).error){
+  const r=check(await db.from('posts').insert({path,caption:$('cap').value,is_18:adult,status:adult?'tinjau':'tayang'}));
+  if(!r.error){if(adult)alert('Menunggu tinjauan admin');$('file').value=$('cap').value='';$('adult').checked=false;load()}
+ }
+ $('send').disabled=false;
+};
+function el(tag,text){const e=document.createElement(tag);if(text)e.textContent=text;return e}
+const TABS={home:'Beranda',video:'Video',up:'Unggah',chat:'Chat',conv:'Chat',me:'Profil',adm:'Admin'};
+function show(t){for(const k in TABS)$('v-'+k).hidden=k!==t;$('title').textContent=TABS[t];document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===t))}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+function theme(d){document.body.classList.toggle('dark',d);try{localStorage.setItem('gelap',d?'1':'')}catch(e){}}
+try{theme(!!localStorage.getItem('gelap'))}catch(e){}
+$('dark').onclick=()=>theme(!document.body.classList.contains('dark'));
+$('s18').onclick=async()=>{const on=!me.show_18;if(on&&!confirm('Apakah kamu berusia 18 tahun ke atas?'))return;if(check(await db.from('profiles').update({show_18:on}).eq('id',me.id)).error)return;me.show_18=on;load()};
+async function act(q){if(!check(await q).error)load()}
+function card(p,url,full,review){
+ const a=el('article');if(full)a.className='full';
+ const v=p.path.endsWith('mp4'),m=el(v?'video':'img');m.src=url||'';m.alt=p.caption||'';if(v){m.controls=true;m.playsInline=true}
+ a.append(el('b','@'+p.profiles.username),m,el('div',p.caption));
+ if(p.is_18)a.append(el('i','18+'));
+ if(p.status==='tinjau')a.append(el('i','Menunggu tinjauan admin'));
+ const add=(t,fn)=>{const b=el('button',t);b.onclick=fn;a.append(b)};
+ if(review&&me.role==='admin'){
+  add('Setujui sebagai 18+',()=>act(db.from('posts').update({status:'tayang'}).eq('id',p.id)));
+  add('Setujui untuk semua umur',()=>act(db.from('posts').update({status:'tayang',is_18:false}).eq('id',p.id)));
+ }
+ if(p.user_id!==me.id)add('Laporkan',()=>report(p.id));
+ if(me.role==='admin'||p.user_id===me.id)add('Hapus',()=>act(db.from('posts').delete().eq('id',p.id)));
+ return a}
+async function load(){
+ const {data}=check(await db.from('posts').select('*,profiles(username)').order('created_at',{ascending:false}).limit(30));
+ const posts=data||[],urls={};
+ if(posts.length){const r=await db.storage.from('media').createSignedUrls(posts.map(p=>p.path),3600);(r.data||[]).forEach(x=>urls[x.path]=x.signedUrl)}
+ $('uname').textContent='@'+me.username;$('s18').textContent='Konten 18+: '+(me.show_18?'Tampil':'Sembunyi');$('admbtn').hidden=me.role!=='admin';
+ ['feed','vids','mine','queue'].forEach(i=>$(i).replaceChildren());
+ for(const p of posts){
+  const ok=p.status==='tayang'&&(!p.is_18||me.show_18);
+  if(ok)$('feed').append(card(p,urls[p.path]));
+  if(ok&&p.path.endsWith('mp4'))$('vids').append(card(p,urls[p.path],true));
+  if(p.user_id===me.id)$('mine').append(card(p,urls[p.path]));
+  if(me.role==='admin'&&p.status==='tinjau')$('queue').append(card(p,urls[p.path],false,true));
+ }
+ for(const i of ['feed','vids','mine','queue'])if(!$(i).children.length)$(i).append(el('div','Belum ada unggahan.'));
+ if(me.role==='admin')adminData();
+ if(!window._i){window._i=1;chatInit().then(popups)}
+}
+
+let users=[],cur=null,msgs=[];
+const day=t=>new Date(t).toLocaleDateString('sv');
+function streak(id){
+ const a=new Set(),b=new Set();
+ msgs.forEach(m=>{if(m.sender===me.id&&m.receiver===id)a.add(day(m.created_at));if(m.sender===id&&m.receiver===me.id)b.add(day(m.created_at))});
+ const ok=d=>a.has(day(d))&&b.has(day(d));let n=0,d=new Date();
+ if(!ok(d))d.setDate(d.getDate()-1);
+ while(ok(d)){n++;d.setDate(d.getDate()-1)}
+ return n}
+async function refreshMsgs(){msgs=check(await db.from('messages').select('*').order('created_at').limit(1000)).data||[]}
+async function chatInit(){
+ users=check(await db.from('profiles').select('id,username').neq('id',me.id).order('username')).data||[];
+ await refreshMsgs();
+ const a=check(await db.from('announcements').select('*').order('id',{ascending:false}).limit(10)).data||[];
+ $('sys').replaceChildren(...(a.length?a.map(x=>{const d=el('div');d.append(el('b',x.title),el('div',x.body));return d}):[el('div','Belum ada pengumuman.')]));
+ $('wuser').replaceChildren(...users.map(u=>{const o=el('option','@'+u.username);o.value=u.id;return o}));
+ drawUsers();
+ db.channel('m').on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},p=>{if(!msgs.some(m=>m.id===p.new.id))msgs.push(p.new);drawUsers();if(cur)drawConv()}).subscribe();
+}
+function drawUsers(){
+ $('users').replaceChildren(...users.map(u=>{
+  const last=[...msgs].reverse().find(m=>m.sender===u.id||m.receiver===u.id),s=streak(u.id);
+  const b=el('button');b.className='row';b.append(el('b','@'+u.username),el('span',last?last.body.slice(0,40):'Mulai chat'));
+  if(s>=2){const f=el('span');f.className='flame';f.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2c1 5 7 7 7 13a8 8 0 0 1-16 0c0-3 2-5 3-6 0 2 1 3 2 3 2-2 1-7 4-10z"/></svg>';f.append(' '+s+' hari');b.append(f)}
+  b.onclick=()=>{cur=u;$('cname').textContent='@'+u.username;show('conv');drawConv()};return b}));
+ if(!users.length)$('users').append(el('div','Belum ada pengguna lain.'));
+}
+function drawConv(){
+ $('msgs').replaceChildren(...msgs.filter(m=>m.sender===cur.id||m.receiver===cur.id).map(m=>{const d=el('div',m.body);d.className='msg'+(m.sender===me.id?' me':'');return d}));
+ window.scrollTo(0,document.body.scrollHeight)}
+$('cback').onclick=()=>{cur=null;show('chat')};
+$('csend').onclick=async()=>{const t=$('ctext').value.trim();if(!t||!cur)return;$('ctext').value='';if(!check(await db.from('messages').insert({receiver:cur.id,body:t})).error){await refreshMsgs();drawConv();drawUsers()}};
+async function report(id){const r=prompt('Alasan laporan?');if(!r)return;if(!check(await db.from('reports').insert({post_id:id,reason:r.slice(0,300)})).error)alert('Laporan terkirim ke admin')}
+function pop(t,b){return new Promise(r=>{$('pt').textContent=t;$('pb').textContent=b;$('pop').hidden=false;$('pok').onclick=()=>{$('pop').hidden=true;r()}})}
+async function popups(){
+ const w=check(await db.from('warnings').select('*').eq('user_id',me.id).eq('seen',false).order('id')).data||[];
+ for(const x of w){await pop('Peringatan dari admin',x.body);await db.from('warnings').update({seen:true}).eq('id',x.id)}
+ const a=check(await db.from('announcements').select('*').eq('popup',true).gt('id',me.seen_ann||0).order('id',{ascending:false}).limit(1)).data||[];
+ if(a[0]){await pop('Sistem: '+a[0].title,a[0].body);await db.from('profiles').update({seen_ann:a[0].id}).eq('id',me.id);me.seen_ann=a[0].id}
+}
+$('ssend').onclick=async()=>{const t=$('sj').value.trim(),b=$('sb').value.trim();if(!t||!b)return alert('Isi judul dan pesan');if(!check(await db.from('announcements').insert({title:t,body:b,popup:$('spop').checked})).error){$('sj').value=$('sb').value='';alert('Terkirim');chatInit()}};
+$('wsend').onclick=async()=>{const b=$('wb').value.trim();if(!b||!$('wuser').value)return alert('Pilih pengguna dan isi pesan');if(!check(await db.from('warnings').insert({user_id:$('wuser').value,body:b})).error){$('wb').value='';alert('Peringatan terkirim')}};
+async function adminData(){
+ const r=check(await db.from('reports').select('*,posts(caption,profiles(username))').order('created_at',{ascending:false}).limit(20)).data||[];
+ $('reps').replaceChildren(...r.map(x=>{const a=el('article');a.append(el('b','Postingan @'+x.posts.profiles.username),el('div',x.posts.caption),el('i','Alasan: '+x.reason));
+  const add=(t,fn)=>{const b=el('button',t);b.onclick=fn;a.append(b)};
+  add('Hapus postingan',()=>act(db.from('posts').delete().eq('id',x.post_id)));add('Abaikan laporan',()=>act(db.from('reports').delete().eq('id',x.id)));return a}));
+ if(!r.length)$('reps').append(el('div','Belum ada laporan.'));
+ const c=await db.from('posts').select('id',{count:'exact',head:true}).eq('status','tinjau');
+ $('admbtn').textContent='Admin'+(c.count?' ('+c.count+')':'');
+}
+start();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
